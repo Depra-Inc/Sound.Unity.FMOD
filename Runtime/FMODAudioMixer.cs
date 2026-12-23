@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using FMOD;
 using FMOD.Studio;
 using FMODUnity;
-using static Depra.Sound.FMOD.Module;
 using Debug = UnityEngine.Debug;
 using STOP_MODE = FMOD.Studio.STOP_MODE;
 
@@ -19,31 +18,41 @@ namespace Depra.Sound.FMOD
 		protected override void SetRoutePaused(string route, bool paused)
 		{
 			// Resume can be called on application quit, when RuntimeManager is already destroyed.
-			if ((paused || RuntimeManager.IsInitialized) && TryGetBus(route, out var bus))
+			if ((!paused && !RuntimeManager.IsInitialized) || !TryGetBus(route, out var bus))
 			{
-				Verify(bus.setPaused(paused), route);
+				return;
+			}
+
+			var result = bus.setPaused(paused);
+			if (result != RESULT.OK)
+			{
+				Debug.LogException(new FMODBusPauseFailed(route, paused, result));
 			}
 		}
 
 		protected override void StopRoute(string route)
 		{
-			if (RuntimeManager.IsInitialized && TryGetBus(route, out var bus))
+			if (!RuntimeManager.IsInitialized || !TryGetBus(route, out var bus))
 			{
-				Verify(bus.stopAllEvents(STOP_MODE.IMMEDIATE), route);
+				return;
+			}
+
+			var result = bus.stopAllEvents(STOP_MODE.IMMEDIATE);
+			if (result != RESULT.OK)
+			{
+				Debug.LogException(new FMODBusStopFailed(route, result));
 			}
 		}
 
-		private static bool TryGetBus(string path, out Bus bus) =>
-			Verify(RuntimeManager.StudioSystem.getBus(path, out bus), path);
-
-		private static bool Verify(RESULT result, string path)
+		private static bool TryGetBus(string path, out Bus bus)
 		{
+			var result = RuntimeManager.StudioSystem.getBus(path, out bus);
 			if (result == RESULT.OK)
 			{
 				return true;
 			}
 
-			Debug.LogErrorFormat(LOG_FORMAT, $"Bus '{path}' failed with result: '{result}'");
+			Debug.LogException(new FMODBusNotFound(path, result));
 			return false;
 		}
 	}
