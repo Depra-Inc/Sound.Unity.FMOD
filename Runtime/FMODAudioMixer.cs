@@ -21,7 +21,7 @@ namespace Depra.Sound.FMOD
 			// Resume can be called on application quit, when RuntimeManager is already destroyed.
 			if ((paused || RuntimeManager.IsInitialized) && TryGetBus(route, out var bus))
 			{
-				LogFailure(bus.setPaused(paused), route);
+				Verify(bus.setPaused(paused), route);
 			}
 		}
 
@@ -29,15 +29,14 @@ namespace Depra.Sound.FMOD
 		{
 			if (RuntimeManager.IsInitialized && TryGetBus(route, out var bus))
 			{
-				LogFailure(bus.stopAllEvents(STOP_MODE.IMMEDIATE), route);
+				Verify(bus.stopAllEvents(STOP_MODE.IMMEDIATE), route);
 			}
 		}
 
-		// RuntimeManager.GetBus throws when the bus is missing.
 		private static bool TryGetBus(string path, out Bus bus) =>
-			LogFailure(RuntimeManager.StudioSystem.getBus(path, out bus), path);
+			Verify(RuntimeManager.StudioSystem.getBus(path, out bus), path);
 
-		private static bool LogFailure(RESULT result, string path)
+		private static bool Verify(RESULT result, string path)
 		{
 			if (result == RESULT.OK)
 			{
