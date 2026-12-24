@@ -26,8 +26,8 @@ namespace Depra.Sound.FMOD
 		{
 			get
 			{
-				RuntimeManager.GetEventDescription(_event).getLength(out var length);
-				return length;
+				RuntimeManager.GetEventDescription(_event).getLength(out var milliseconds);
+				return milliseconds / 1000f;
 			}
 		}
 
